@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Automation Campaign</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{overflow-x:hidden}body{width:340px;margin:0;font:14px/1.45 "Segoe UI",sans-serif;color:#26305e;background:#f5f7fd}
+p{margin:0}b{color:#0b1450}small{color:#56608c;display:block;font-size:13px}a{color:#0a50e8}:focus-visible{outline:3px solid #ff9f0a;outline-offset:2px}
+header{background:#0b1450;color:#fff;padding:13px 14px;display:flex;gap:12px;align-items:center}
+header img{width:42px;height:42px;border-radius:11px;object-view-box:inset(6%)}h1{font-size:16px;line-height:1.3;margin:0;overflow-wrap:anywhere}header>div{flex:1;min-width:0}#akun{font-size:13px;color:#ccd4ff;overflow-wrap:anywhere}
+main{padding:12px;display:grid;gap:10px}
+.kotak{background:#fff;border:1px solid #dbe3f7;border-radius:12px;padding:11px 14px}
+#status{display:flex;gap:9px;align-items:baseline}#status::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#a9b3d3}#status.ok::before{background:#0b7a45}#status.no{color:#b3261e;font-weight:600}#status.no::before{background:#b3261e}
+#pindaiHasil:not(:empty){margin-top:6px;padding-left:18px}
+button{font:inherit;font-weight:600;border:1px solid #0a50e8;border-radius:10px;background:#0a50e8;color:#fff;padding:8px 14px;cursor:pointer}button:hover{background:#0843c4}
+button.garis{background:#fff;color:#0a50e8}button.garis:hover{background:#eef3ff}button:disabled{background:#c4cde8;border-color:#c4cde8;color:#fff;cursor:not-allowed}
+.aksi{display:grid;gap:8px}
+#proses{border-color:#a9c0ff}.atas{display:flex;gap:12px;align-items:center}.atas>div{flex:1;min-width:0}.atas b{display:block;font-size:15px}.atas small{overflow-wrap:anywhere}#angka{font-size:22px;font-weight:700;color:#0b1450;font-variant-numeric:tabular-nums}
+.putar{flex:none;width:28px;height:28px;border-radius:50%;border:3px solid #cfdcff;border-top-color:#0a50e8;animation:putar .9s linear infinite}
+.beres .putar,.henti .putar{animation:none;border:0;display:grid;place-items:center;color:#fff;font-weight:700;background:#0b7a45}.beres .putar::after{content:"✓"}.henti .putar{background:#b3261e}.henti .putar::after{content:"!"}
+.bar{height:8px;border-radius:9px;background:#dfe8ff;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;width:0;border-radius:9px;background:#0a50e8;transition:width .7s ease-out}.henti .bar i{background:#b3261e}.beres .bar i{background:#0b7a45}
+#proses.henti{border-color:#e6aaa5}.henti #fase,.beres #fase{display:none}.henti .bar,.beres .bar{margin-bottom:2px}#fase{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px;color:#56608c}#fase li{display:flex;gap:9px;align-items:center}#fase li::before{content:"";flex:none;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;border:2px solid #b9c6ea;color:#fff;font-size:10px;font-weight:700}
+#fase .beres::before{content:"✓";background:#0b7a45;border-color:#0b7a45}#fase .gagal::before{content:"!";background:#b3261e;border-color:#b3261e}#fase .jalan{color:#0b1450;font-weight:600}#fase .jalan::before{border-color:#cfdcff;border-top-color:#0a50e8;animation:putar .9s linear infinite}
+.pilih{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#eef3ff;border-radius:10px;padding:4px;margin:8px 0}
+.pilih label{position:relative;text-align:center;border-radius:7px;padding:6px;cursor:pointer}.pilih label:has(:checked){background:#fff;color:#0b1450;font-weight:600;box-shadow:0 1px 3px #0b145033}.pilih input{position:absolute;opacity:0}.pilih label:focus-within{outline:3px solid #ff9f0a}
+.saklar{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.saklar span{flex:1}.saklar input{appearance:none;flex:none;width:40px;height:23px;margin:1px 0 0;border-radius:20px;background:#a9b3d3;position:relative;cursor:pointer;transition:background .2s}.saklar input::after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:transform .2s}.saklar input:checked{background:#0a50e8}.saklar input:checked::after{transform:translateX(17px)}
+hr{border:0;border-top:1px solid #e4eaf8;margin:10px 0}
+input[type=password]{width:100%;padding:9px;border:1px solid #a9b8e2;border-radius:9px;font:inherit;margin:4px 0 8px}
+summary{cursor:pointer;color:#0b1450;font-weight:600}form{margin-top:8px}form button{width:100%}
+footer{display:flex;justify-content:space-between;padding:0 2px;font-size:13px;color:#56608c}
+@keyframes putar{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.putar,#fase .jalan::before{animation-duration:4s}.bar i{transition:none}}
+</style></head><body>
+<header><img src="ikon.png" alt=""><div><h1 id="toko">Automation Campaign</h1><div id="akun"></div></div></header>
+<main>
+<div class="kotak" id="kabar"><p id="status" role="status">Memeriksa…</p><small id="pindaiHasil" role="status"></small></div>
+<div class="kotak" id="proses" hidden><div class="atas"><span class="putar" aria-hidden="true"></span><div><b id="judul"></b><small id="kini"></small></div><span id="angka"></span></div><div class="bar" role="progressbar" aria-label="Kemajuan" aria-valuemin="0" aria-valuemax="100"><i></i></div><ol id="fase"></ol></div>
+<div class="aksi"><button type="button" id="cari">Cari campaign sekarang</button><button type="button" id="baca" class="garis">Baca ulang produk dan aturan toko</button></div>
+<div class="kotak" id="setelan"><div id="cara" role="radiogroup" aria-labelledby="judulCara" hidden><b id="judulCara">Pencarian campaign</b><div class="pilih"><label><input type="radio" name="cara" value="otomatis">Otomatis</label><label><input type="radio" name="cara" value="manual">Manual</label></div><small id="ketCara"></small><hr></div>
+<label class="saklar"><span><b>Unggah otomatis</b><small>Langsung diunggah setelah kamu setujui.</small></span><input type="checkbox" id="otomatis" role="switch"></label></div>
+<details id="kode" class="kotak"><summary>Kode sambungan</summary><form id="sambung"><label>Dari aplikasi, tab Ekstensi Chrome<input type="password" id="kunci" autocomplete="off" required></label><button>Sambungkan</button></form></details>
+<footer><a href="http://localhost:4870" target="_blank" rel="noopener">Buka aplikasi</a><span id="versi"></span></footer>
+</main>
+<script src="popup.js"></script>
+</body></html>

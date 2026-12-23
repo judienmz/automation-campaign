@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Automation Campaign",
+  "version": "1.4.0",
+  "description": "Mencari campaign Shopee, membaca produk dan aturan toko, dan mengunggah yang sudah disetujui.",
+  "minimum_chrome_version": "120",
+  "icons": { "16": "ikon-16.png", "32": "ikon-32.png", "48": "ikon-48.png", "128": "ikon.png" },
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["http://127.0.0.1:4870/*", "https://seller.shopee.co.id/*"],
+  "background": { "service_worker": "latar.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Automation Campaign", "default_icon": { "16": "ikon-16.png", "32": "ikon-32.png", "48": "ikon-48.png" } },
+  "content_scripts": [{ "matches": ["https://seller.shopee.co.id/*"], "js": ["tangkap.js"], "run_at": "document_start", "world": "MAIN" }, { "matches": ["https://seller.shopee.co.id/*"], "js": ["halaman.js"], "run_at": "document_idle" }]
+}

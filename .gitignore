@@ -1,0 +1,11 @@
+# Data toko, HPP, kunci bot, dan file hasil tidak pernah ikut ke GitHub
+aplikasi/data/
+aplikasi/hasil/
+*.xlsx
+Untuk PC lain */
+
+# Catatan dan pengujian memakai data toko asli
+konsep.html
+aplikasi/tes*.js
+*Robot Otomasi*.png
+.claude/

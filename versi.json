@@ -1,0 +1,10 @@
+{
+  "versi": "1.4.0",
+  "repo": "judienmz/automation-campaign",
+  "catatan": [
+    "Ikon dan jendela ekstensi baru, dengan cincin progres saat bekerja",
+    "Progres kerja robot tampil di aplikasi dan ikon ekstensi",
+    "Update dari dalam aplikasi, ekstensi ikut memuat ulang sendiri",
+    "Ekspor dan impor HPP untuk PC lain"
+  ]
+}
