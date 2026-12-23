@@ -30,7 +30,7 @@ async function gambarEkstensi(paksa = true) {
   <details${buka ? ' open' : ''}><summary>Pasang di profil Chrome lain, di PC ini</summary><ol class="langkah">
   <li>Buka profil Chrome toko itu, lalu login ke <strong>seller.shopee.co.id</strong>. Aplikasi dan bot Telegram tidak perlu dipasang lagi.</li>
   <li>Buka <strong>chrome://extensions</strong> di profil Chrome toko itu, lalu nyalakan <strong>Mode developer</strong> di kanan atas. Biarkan tetap menyala, supaya ekstensi bisa memperbarui diri.</li>
-  <li>Klik <strong>Muat yang belum dibuka</strong> (Load unpacked), lalu pilih folder <strong>ekstensi</strong> di dalam folder Automation Campaign Marketplace.</li>
+  <li>Klik <strong>Muat yang belum dibuka</strong> (Load unpacked), lalu pilih folder <strong>ekstensi</strong> di dalam folder aplikasi ini.</li>
   <li>Klik ikon ekstensi Automation Campaign, tempel kode ini, lalu Sambungkan:<br><code class="kunci">${esc(s.kunci)}</code> <button class="garis mini" data-eks="salin">Salin</button></li>
   <li>Tunggu 2 sampai 5 menit. Ekstensi mengenali akunnya, membuat toko di aplikasi, lalu membaca <strong>produk, program biaya, komisi affiliate, dan voucher</strong> sendiri. Ringkasannya dikirim ke Telegram.</li>
   <li>Pilih toko itu di kiri atas, lalu isi yang tidak bisa dibaca dari Shopee: <strong>HPP</strong> di tab Produk &amp; HPP (SKU yang sama dengan toko lain cukup dihubungkan), serta <strong>untung minimal</strong> dan <strong>voucher yang dihitung</strong> di tab Aturan toko.</li>
@@ -39,7 +39,7 @@ async function gambarEkstensi(paksa = true) {
   <p class="kecil">Kalau tokonya sudah kamu buat lebih dulu lewat Tambah toko dan namanya berbeda dengan akun Shopee, pasangkan sekali di tabel di bawah.</p></details>
   <details class="pc"><summary>Pindah ke PC lain</summary><p>Untuk memindahkan semuanya, termasuk HPP, riwayat, dan bot Telegram.</p><ol class="langkah">
   <li>Tutup jendela hitam aplikasi di PC lama, dan jangan dijalankan lagi di sana.</li>
-  <li>Salin seluruh folder <strong>Automation Campaign Marketplace</strong> ke PC baru, misalnya lewat flashdisk. Folder ini berisi kunci bot Telegram, jadi jangan dikirim ke orang lain.</li>
+  <li>Salin seluruh folder aplikasi ini ke PC baru, misalnya lewat flashdisk. Folder ini berisi kunci bot Telegram, jadi jangan dikirim ke orang lain.</li>
   <li>Di PC baru, pasang <strong>Node.js</strong> versi LTS dari <a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org</a>, lalu buka <strong>Buka Aplikasi.cmd</strong>.</li>
   <li>Pasang ekstensi di tiap profil Chrome dengan panduan di atas. Tokonya langsung dikenali dan kodenya tetap sama.</li></ol></details>
   <details class="pc"><summary>Pasang di PC kedua</summary><p>Tiap PC punya aplikasi, data, dan bot sendiri. Datanya tidak saling tersambung, jadi HPP yang diubah di satu PC tidak ikut berubah di PC lain.</p><ol class="langkah">
