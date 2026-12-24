@@ -38,6 +38,7 @@ async function telegram(req, res, aksi) {
   try {
     if (req.method === 'GET') {
       if (aksi === '') return json(res, 200, tg.status());
+      const d = /^\/usulan\/([0-9a-f]+)$/.exec(aksi); if (d) return json(res, 200, tg.rincian(d[1]));
       const m = /^\/file\/([0-9a-f]+)$/.exec(aksi), f = m && tg.file(m[1]);
       if (!f) return json(res, 404, { pesan: 'File tidak ada.' });
       res.setHeader('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(f.nama));
@@ -48,9 +49,11 @@ async function telegram(req, res, aksi) {
     if (aksi === '/token') await tg.token(b.token);
     else if (aksi === '/kode') tg.kode();
     else if (aksi === '/lepas') tg.lepas(!!b.semua);
-    else if (aksi === '/usul') await tg.usul({ ...b, sesi: b.sesiId ? eks.untukUsul(b.sesiId, b.tokoId, b.batas, b.namaFile) : null, otomatis: false });
+    else if (aksi === '/usul') await tg.usul({ ...b, sesi: b.sesiId ? eks.untukUsul(b.sesiId, b.tokoId, b.langsung ? Date.now() : b.batas, b.namaFile) : null, otomatis: false });
     else if (aksi === '/ulang') tg.ulang(b.id);
-    else if (aksi === '/batal') await tg.batal(b.id);
+    else if (aksi === '/setujui') await tg.jawab(b.id, 'setujui', b.pilih);
+    else if (aksi === '/tolak') await tg.jawab(b.id, 'tolak');
+    else if (aksi === '/batalNominasi') tg.batalNominasi(b.id, b.pilih);
     else if (aksi === '/diunggah') await tg.diunggah(b.id);
     else return json(res, 404, { pesan: 'Tidak ada.' });
     json(res, 200, tg.status());

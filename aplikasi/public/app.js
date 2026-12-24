@@ -74,7 +74,7 @@ function tebakPasti(v) {
   return kata(v.variasi).every(x => punya.has(x) || !semua.has(x)) ? { sku: p.sku, kali, yakin: false } : null;
 }
 
-const LABEL = { cocok: ['ok', 'Cocok'], cek: ['ask', 'Perlu dicek'], lewati: ['no', 'Lewati'] };
+const LABEL = { cocok: ['ok', 'Cocok'], cek: ['ask', 'Perlu dicek'], lewati: ['no', 'Tidak cocok'] };
 
 function gambarCampaign() {
   const el = $('#tab-campaign');
@@ -89,25 +89,25 @@ function gambarCampaign() {
     const tanpaHpp = semua.filter(x => !x.m), tertebak = tanpaHpp.filter(x => tebakPasti(x.v));
     h += `<div class="alat"><label>Jenis campaign<select id="jenis">${Object.entries(Biaya.CAMPAIGN).map(([i, x]) => `<option value="${i}"${i === campaign ? ' selected' : ''}>${esc(x.nama)}</option>`).join('')}</select></label></div>
     <p class="kecil">${c.shopee ? `Diskon campaign ini dibagi: kamu menanggung minimal ${c.penjualMin}%, Shopee menambah sampai ${c.shopee}% untuk produk non-elektronik. Bagian Shopee tidak mengurangi uangmu. <a href="${c.sumber}" target="_blank" rel="noopener">Aturan Shopee</a>` : 'Seluruh diskon dianggap kamu yang menanggung, supaya hitungannya aman.'}</p>
-    <div class="saring" role="group" aria-label="Saring hasil">${[['semua', 'Semua'], ['cocok', 'Cocok'], ['cek', 'Perlu dicek'], ['lewati', 'Lewati']].map(([i, t]) => `<button data-saring="${i}" aria-pressed="${saring === i}">${t} (${n[i]})</button>`).join('')}</div>
+    <div class="saring" role="group" aria-label="Saring hasil">${[['semua', 'Semua'], ['cocok', 'Cocok'], ['cek', 'Perlu dicek'], ['lewati', 'Tidak cocok']].map(([i, t]) => `<button data-saring="${i}" aria-pressed="${saring === i}">${t} (${n[i]})</button>`).join('')}</div>
     ${tanpaHpp.length ? `<div class="alat"><span>${tanpaHpp.length} variasi belum punya HPP.${tertebak.length ? ` ${tertebak.length} bisa ditebak dari nama produknya.` : ' Pilih HPP-nya lewat Lihat rincian, atau sekaligus di tab Produk &amp; HPP.'}</span>${tertebak.length ? `<button class="garis mini" id="tebakSemua">Isi ${tertebak.length} HPP dari tebakan</button>` : ''}</div>` : ''}
     <div class="scroll"><table><thead><tr><th><span aria-label="Ikutkan">Ikut</span></th><th>Produk</th><th class="num">Harga campaign</th><th class="num">HPP</th><th class="num">Potongan Shopee</th><th class="num">Untung biasa</th><th class="num">Paling berat</th><th class="num">Harga aman</th><th>Hasil</th></tr></thead><tbody>`;
     const tampil = semua.filter(x => saring === 'semua' || x.k.status === saring);
     for (const x of tampil) {
       const { v, m, k } = x, [kelas, label] = LABEL[k.status];
       const uang = r => r.untung == null ? 'Belum ada' : `<span class="${r.untung < 0 ? 'no' : ''}">${rp(r.untung)}</span><br><span class="kecil">${pct(r.persen)}</span>`;
-      h += `<tr><td><input type="checkbox" data-pilih="${v.baris}" aria-label="Ikutkan ${esc(v.nama + ' ' + v.variasi)}"${terpilih(x) ? ' checked' : ''}${k.bolehPilih ? '' : ' disabled'}></td>
+      h += `<tr><td><input type="checkbox" data-pilih="${v.baris}" aria-label="Ikutkan ${esc(v.nama + ' ' + v.variasi)}"${terpilih(x) ? ' checked' : ''}${k.bolehPilih ? '' : ' disabled title="' + esc(k.kunci) + '"'}></td>
       <td class="nama"><b title="${esc(v.nama)}">${esc(v.nama)}</b><span class="kecil">${esc(v.variasi || 'Tanpa variasi')}</span><br><button class="garis mini" data-buka="${v.baris}" aria-expanded="${terbuka === v.baris}">${terbuka === v.baris ? 'Tutup rincian' : 'Lihat rincian'}</button></td>
       <td class="num">${rp(v.harga || 0)}<br><span class="kecil">sekarang ${v.hargaSekarang ? rp(v.hargaSekarang) : '?'}</span></td>
       <td class="num">${m ? rp(m.hpp) + (m.contoh ? '<br><span class="ask">contoh</span>' : '') + (m.yakin ? '' : `<br><span class="kecil namahpp">${esc(m.nama)}${m.kali > 1 ? ', ' + rp(m.satuan) + ' × ' + m.kali : ''}</span><button class="garis mini" data-yakin="${esc(v.kode)}">Ya, benar</button>`) : 'Belum ada'}</td>
       <td class="num">${rp(k.normal.shopee)}<br><span class="kecil">${pct(k.normal.shopee / v.harga * 100)}</span></td>
       <td class="num">${uang(k.normal)}</td><td class="num" title="Lewat affiliate${k.berat.voucher ? ' dan voucher ' + esc(k.berat.voucher.nama) : ''}">${uang(k.berat)}</td><td class="num">${k.aman == null ? (m ? 'Tidak ada' : 'Belum ada') : rp(k.aman)}</td>
-      <td class="alasan"><span class="${kelas}">${label}</span>${k.alasan.length ? '<br><span class="kecil">' + esc(k.alasan.join('; ')) + '</span>' : ''}</td></tr>`;
+      <td class="alasan"><span class="${kelas}">${label}</span>${k.alasan.length ? '<br><span class="kecil">' + esc(k.alasan.join('; ')) + '</span>' : ''}${k.kunci && m ? '<br><span class="kecil">Tidak bisa dicentang: ' + esc(k.kunci) + '</span>' : ''}</td></tr>`;
       if (terbuka === v.baris) h += `<tr class="rinci"><td colspan="9">${rincian(x, c)}</td></tr>`;
     }
     if (!tampil.length) h += '<tr><td colspan="9">Tidak ada produk di kelompok ini.</td></tr>';
-    const ikut = semua.filter(terpilih);
-    h += `</tbody></table></div><div class="kaki"><span>${ikut.length} variasi dipilih. Belum ada yang didaftarkan sampai file diunggah ke Shopee.</span><span class="tombol"><button class="garis" id="unduh"${ikut.length ? '' : ' disabled'}>Buat file untuk Shopee (${ikut.length})</button><button class="utama" id="keTelegram">Kirim usulan ke Telegram</button></span></div><div id="kirimUsul"></div>`;
+    const ikut = semua.filter(terpilih), paksa = ikut.filter(x => x.k.status === 'lewati').length;
+    h += `</tbody></table></div><div class="kaki"><span>${ikut.length} variasi dipilih${paksa ? `, <span class="no">${paksa} tidak cocok</span>` : ''}. Yang tidak cocok tetap boleh dicentang. Belum ada yang didaftarkan sampai file diunggah ke Shopee.</span><span class="tombol"><button class="garis" id="unduh"${ikut.length ? '' : ' disabled'}>Buat file untuk Shopee (${ikut.length})</button><button class="utama" id="keTelegram"${ikut.length ? '' : ' disabled'}>Lanjut mendaftarkan (${ikut.length})</button></span></div><div id="kirimUsul"></div>`;
   }
   el.innerHTML = h;
 }
@@ -189,7 +189,7 @@ function gambarAtur() {
   </div>`;
   $('#tab-atur').innerHTML = `<h2>Aturan toko ${esc(toko().nama)}</h2><button class="garis mini" id="gantiNama">Ganti nama toko</button><p>Menentukan variasi mana yang dianggap cocok. Perubahan langsung tersimpan untuk toko ini.</p>
   <div class="panel"><h3>Keputusan robot</h3><div class="dua">
-  <div class="baris"><label class="teks" for="a-mode">Cara kerja robot<small>Untuk campaign yang ditemukan sendiri oleh ekstensi</small></label><select id="a-mode" data-atur="mode">${[['simulasi', 'Simulasi, hanya menghitung'], ['tanya', 'Minta persetujuan di Telegram'], ['otomatis', 'Otomatis penuh']].map(([v, n]) => `<option value="${v}"${a.mode === v ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div class="baris"><label class="teks" for="a-mode">Cara kerja robot<small>Untuk campaign yang ditemukan sendiri oleh ekstensi</small></label><select id="a-mode" data-atur="mode">${[['simulasi', 'Simulasi, hanya menghitung'], ['tanya', 'Minta persetujuanku dulu'], ['otomatis', 'Otomatis penuh']].map(([v, n]) => `<option value="${v}"${a.mode === v ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
   ${angka('maksHari', 'Batas otomatis penuh', 'Kalau sehari lebih dari ini, sisanya menunggu persetujuanmu', 'variasi')}
   ${angka('untungPersen', 'Untung minimal', 'Persen dari harga jual', '%', 99)}
   ${angka('untungRupiah', 'Untung minimal dalam rupiah', 'Dipakai kalau hasilnya lebih besar dari persen di atas', 'Rp')}
@@ -206,10 +206,18 @@ function gambarAtur() {
   ${saklar('pph', 'PPh Pasal 22 (0,5%)', 'Matikan hanya kalau surat pernyataan omzet sampai Rp500 juta sudah diterima Shopee. ' + s(27810, 'Aturan Shopee'))}
   ${saklar('preOrder', 'Produk pre-order (3%)', 'Nyalakan kalau produknya pre-order')}
   ${angka('kemasan', 'Biaya kemasan', 'Kardus, bubble wrap, lakban. Per pesanan', 'Rp')}
-  ${angka('iklan', 'Biaya iklan', 'Perkiraan biaya iklan dibanding harga jual', '%', 99)}
   </div>
+  ${gambarIklan(a, auto, angka)}
   <p class="kecil">Berlaku untuk toko Non-Star, Star, dan Star+, bukan Shopee Mall. Tarif dicek ke halaman resmi Shopee pada ${Biaya.DICEK}. Belum dihitung: ongkir retur, denda, cicilan SPayLater XTRA, dan KomisiXTRA Khusus.</p></div>
   <button class="garis" id="bawaan">Kembalikan semua ke bawaan sistem</button>`;
+}
+// Biaya iklan: dibaca dari Iklan Shopee dan Performa Toko, atau diisi sendiri.
+function gambarIklan(a, auto, angka) {
+  const r = auto && info.riset || {}, i = Biaya.persenIklan(r), cara = i ? a.iklanDari : 'manual', isi = angka('iklan', 'Biaya iklan', 'Total biaya iklan dibagi total penjualan pada periode yang sama, dikali 100', '%', 99);
+  if (!i) return `<h3 class="jarak">Biaya iklan</h3><div class="dua">${isi}</div>${auto && info.akun ? '<p class="kecil">Belum terbaca dari toko, jadi memakai angka ini. Tekan Baca ulang sekarang di atas.</p>' : ''}`;
+  const pilih = [['semua', 'Dari semua penjualan', i.semua, i.omzet == null ? 'Total penjualan belum terbaca' : rp(i.biaya) + ' dibagi ' + rp(i.omzet) + '. Biaya iklan ditanggung rata oleh semua pesanan.'], ['iklan', 'Dari penjualan iklan saja', i.iklan, rp(i.biaya) + ' dibagi ' + rp(i.omzetIklan) + '. Lebih berat, seolah semua pesanan datang dari iklan.'], ['manual', 'Isi sendiri', null, 'Pakai angkamu, misalnya 0 kalau iklan sedang berhenti.']];
+  return `<h3 class="jarak">Biaya iklan</h3><p class="kecil">Dibaca ${waktuTg(r.iklan.t)}, dari 30 hari terakhir${r.iklan.lengkap ? '' : '. Sebagian jenis iklan tidak terbaca'}. Dikurangkan dari untung setiap variasi.</p>
+  <div class="tiga">${pilih.map(([v, n, p, ket]) => `<label class="centang"><input type="radio" name="iklanDari" data-atur="iklanDari" value="${v}"${cara === v ? ' checked' : ''}${v !== 'manual' && p == null ? ' disabled' : ''}><span><b>${n}${p == null ? '' : ': ' + pct(p)}</b><small>${ket}</small></span></label>`).join('')}</div>${cara === 'manual' ? `<div class="dua">${isi}</div>` : ''}`;
 }
 // Hasil riset toko. Kalau belum ada, isian manual tetap dipakai supaya hitungan tidak kosong.
 function gambarRiset(a) {
@@ -246,7 +254,7 @@ function ubahAtur(el) {
     if (el.step === '1') { v = Math.round(v); el.value = v; }
   }
   if (k.startsWith('tarif.')) a.tarif[k.slice(6)] = v; else a[k] = v;
-  simpan();
+  simpan(); if (k === 'iklanDari') gambarAtur();
 }
 
 /* ---------- umum ---------- */

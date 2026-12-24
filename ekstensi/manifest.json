@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Automation Campaign",
-  "version": "1.4.0",
+  "version": "1.5.2",
   "description": "Mencari campaign Shopee, membaca produk dan aturan toko, dan mengunggah yang sudah disetujui.",
   "minimum_chrome_version": "120",
   "icons": { "16": "ikon-16.png", "32": "ikon-32.png", "48": "ikon-48.png", "128": "ikon.png" },

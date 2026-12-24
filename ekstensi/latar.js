@@ -52,14 +52,14 @@ async function selesaiPindai(t, teks, lagi, putus) {
 async function lanjut(no, galat, akunHalaman) {
   const t = await bacaTugas();
   if (!t || t.jenis !== 'pindai' || t.no !== no) return;
-  await simpanTugas({ ...t, no: no + 1, langkah: null, denyut: Date.now() });
+  await simpanTugas({ ...t, no: no + 1, tersimpan: 0, langkah: null, denyut: Date.now() });
   const akun = akunHalaman || (await chrome.storage.local.get('akun')).akun;
   if (!akun) return selesaiPindai(t, galat || 'Akun Shopee tidak terbaca.', false, true);
   let r;
   try { r = await panggil('berikut', { akun, mulai: t.mulai, langkah: t.langkah.langkah, id: t.langkah.id, galat, jenis: t.kerja }); }
   catch (e) { return selesaiPindai(t, e.message, false, true); }
   if (r.selesai) return selesaiPindai(t, r.teks, r.lagi);
-  await simpanTugas({ ...t, no: no + 1, langkah: r, denyut: Date.now() });
+  await simpanTugas({ ...t, no: no + 1, tersimpan: 0, langkah: r, denyut: Date.now() });
   await chrome.tabs.update(t.tab, { url: r.url + '#acm' }).catch(() => selesaiPindai(t, 'Tab pencarian ditutup.', false, true));
 }
 
@@ -89,7 +89,14 @@ const AKSI = {
   tunggu: ({ ms }) => new Promise(r => setTimeout(() => r({}), Math.min(ms, 5000))),
   maju: b => panggil('maju', b).catch(() => ({})),
   async proses() { return panggil('proses', { akun: (await chrome.storage.local.get('akun')).akun }); },
-  katalog: b => panggil('katalog', b), riset: b => panggil('riset', b), batalMulai: b => panggil('batalMulai', b), batalSelesai: b => panggil('batalSelesai', b),
+  katalog: b => panggil('katalog', b), 
+  // Mengirim hasil adalah hal terakhir di tiap langkah data toko. Dicatat, supaya tab yang macet sesudahnya tidak dianggap gagal.
+  async riset(b, tab) {
+    const j = await panggil('riset', b), t = await bacaTugas();
+    if (t && t.jenis === 'pindai' && t.tab === tab && t.langkah && t.langkah.langkah === b.jenis) await simpanTugas({ ...t, tersimpan: Date.now() });
+    return j;
+  },
+  batalMulai: b => panggil('batalMulai', b), batalSelesai: b => panggil('batalSelesai', b),
   async cara({ cara }) { return panggil('cara', { akun: (await chrome.storage.local.get('akun')).akun, cara }); },
   programKenal: b => panggil('programKenal', b), program: b => panggil('program', b), kartu: b => panggil('kartu', b), unduhan: b => panggil('unduhan', b), nominasi: b => panggil('nominasi', b),
   async pindaiSekarang({ kerja }) { await bergilir(() => mulaiPindai(kerja === 'toko' ? 'toko' : 'cari')); return {}; },
@@ -120,6 +127,7 @@ async function putaran() {
     const ada = await chrome.tabs.get(t.tab).then(() => true, () => false);
     if (t.jenis === 'pindai') {
       if (!ada) return selesaiPindai(t, 'Tab Shopee ditutup sebelum selesai. Jalankan lagi.', false, true);
+      if (t.tersimpan && Date.now() - t.tersimpan > 20e3) return lanjut(t.no, '');
       if (Date.now() - t.denyut > BATAS_LANGKAH) return t.langkah ? lanjut(t.no, 'Halaman Seller Centre tidak menjawab. Mungkin Shopee meminta login atau verifikasi.') : selesaiPindai(t, 'Pencarian terputus.', false, true);
       return;
     }

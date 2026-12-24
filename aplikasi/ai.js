@@ -26,16 +26,16 @@ module.exports = function buatAi({ folder, tg, eks, ambil, simpan }) {
   }));
   const sesiToko = nama => { const id = new Set(pilihToko(nama).map(t => t.id)); return eks.status().sesi.filter(s => id.has(s.tokoId)); };
   const namaToko = id => (ambil().toko.find(t => t.id === id) || {}).nama || null;
-  const rapikan = b => ({ kode: b.kode, produk: b.nama, variasi: b.variasi, harga: b.harga, untung_biasa: b.untung, untung_terberat: b.berat, voucher: b.voucher, hasil: { cocok: 'cocok', cek: 'perlu dicek', lewati: 'tidak cocok' }[b.status], alasan: b.alasan || undefined, bisa_dipilih: b.boleh });
+  const rapikan = b => ({ kode: b.kode, produk: b.nama, variasi: b.variasi, harga: b.harga, untung_biasa: b.untung, untung_terberat: b.berat, voucher: b.voucher, hasil: { cocok: 'cocok', cek: 'perlu dicek', lewati: 'tidak cocok' }[b.status], alasan: b.alasan || undefined, bisa_dipilih: b.boleh, terkunci_karena: b.kunci });
 
   const ISI = {
     ringkasan() {
       const data = ambil(), s = eks.status(), t = tg.status();
-      return { telegram: t.orang ? 'tersambung' : 'belum tersambung', toko: data.toko.map(k => {
+      return { telegram: t.orang ? 'tersambung' : 'tidak dipakai (opsional)', toko: data.toko.map(k => {
         const i = eks.toko(k.id), a = s.akun.find(a => a.nama === i.akun), at = Biaya.aturToko(k.atur, i.riset), v = barisProduk(k, data), n = st => t.usulan.filter(u => u.toko === k.nama && u.status === st).length;
         return {
           nama: k.nama, akun_shopee: i.akun, pencarian: a ? { cara: a.cara, sedang_berjalan: a.jalan, terakhir: a.cari ? waktu(a.cari.t) + ': ' + a.cari.teks : 'belum pernah', chrome_terlihat: waktu(a.dilihat) } : 'ekstensi belum dipasang',
-          aturan: { sumber: at.aturan === 'otomatis' && i.riset ? 'dibaca dari toko' : 'diisi manual', cara_kerja: at.mode, untung_minimal: at.untungPersen + '% dan Rp' + at.untungRupiah, gratis_ongkir_xtra: at.gratisOngkir, promo_xtra: at.promo, komisi_affiliate_persen: at.affiliate, voucher_berjalan: ((i.riset && i.riset.voucher && i.riset.voucher.daftar) || []).map(v => ({ nama: v.nama, tipe: v.tipe, ikut_dihitung: (at.vouchers || []).includes(v) })) },
+          aturan: { sumber: at.aturan === 'otomatis' && i.riset ? 'dibaca dari toko' : 'diisi manual', cara_kerja: at.mode, untung_minimal: at.untungPersen + '% dan Rp' + at.untungRupiah, gratis_ongkir_xtra: at.gratisOngkir, promo_xtra: at.promo, komisi_affiliate_persen: at.affiliate, biaya_iklan_persen: at.iklan, voucher_berjalan: ((i.riset && i.riset.voucher && i.riset.voucher.daftar) || []).map(v => ({ nama: v.nama, tipe: v.tipe, ikut_dihitung: (at.vouchers || []).includes(v) })) },
           campaign_buka: s.sesi.filter(x => x.tokoId === k.id).length, usulan_menunggu_jawaban: n('menunggu'), menunggu_diunggah: n('disetujui'), variasi: v.length, variasi_tanpa_hpp: v.filter(x => x.hpp == null).length
         };
       }) };
@@ -54,7 +54,7 @@ module.exports = function buatAi({ folder, tg, eks, ambil, simpan }) {
       if (!h.barang.some(b => b.boleh)) throw salah('Tidak ada variasi yang bisa diusulkan di sesi ini.');
       const sisa = s.sampai - Date.now(), batas = Math.min(s.sampai - Math.min(2 * 36e5, sisa / 2), Date.now() + 3 * HARI);
       await tg.usul({ tokoId: h.tokoId, campaign: h.jenis, batas, judul: s.nama, file: h.file.toString('base64'), pilih: pilih.map(b => b.baris), sesi: eks.untukUsul(s.id, h.tokoId, batas, h.namaFile), otomatis: false });
-      return 'Usulan terkirim ke Telegram dengan ' + pilih.length + ' variasi dicentang. Belum terdaftar sampai disetujui di Telegram sebelum ' + waktu(batas) + '.';
+      return 'Usulan dibuat dengan ' + pilih.length + ' variasi dicentang. Belum terdaftar sampai pemilik toko menyetujuinya di aplikasi (tab Persetujuan)' + (tg.status().orang ? ' atau di Telegram' : '') + ', sebelum ' + waktu(batas) + '.';
     },
     daftar_usulan({ toko }) {
       const n = new Set(pilihToko(toko).map(t => t.nama));

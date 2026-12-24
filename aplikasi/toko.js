@@ -11,8 +11,12 @@ const LANGKAH = {
   biaya: { nama: 'program toko', url: PORTAL + 'seller-programmes/program-management' },
   hemat: { nama: 'Hemat Biaya Kirim', url: PORTAL + 'seller-programmes/sfi' },
   affiliate: { nama: 'komisi affiliate', url: PORTAL + 'web-seller-affiliate/open_campaign' },
-  voucher: { nama: 'voucher toko', url: PORTAL + 'marketing/vouchers/list' }
+  voucher: { nama: 'voucher toko', url: PORTAL + 'marketing/vouchers/list' },
+  omzet: { nama: 'penjualan 30 hari', url: 'https://seller.shopee.co.id/datacenter/overview' },
+  iklan: { nama: 'biaya iklan', get url() { const [a, b] = bulanLalu(); return PORTAL + 'marketing/pas/index?type=new_cpc_homepage&view_mode=classic&from=' + a + '&to=' + b + '&group=custom'; } }
 };
+// 30 hari yang berakhir kemarin (WIB), sama dengan pilihan "30 hari sebelumnya" di Performa Toko.
+const bulanLalu = () => { const nol = Math.floor((Date.now() / 1000 + 7 * 3600) / 86400) * 86400 - 7 * 3600; return [nol - 30 * 86400, nol - 1]; };
 
 module.exports = function buatToko(folder) {
   const F = path.join(folder, 'toko.json');
@@ -34,6 +38,8 @@ module.exports = function buatToko(folder) {
       for (const [id, p] of Object.entries(b.persen || {}).slice(0, 5000)) if (kode(id) && angka(p, 100) != null) persen[id] = angka(p, 100);
       return { persen, lengkap: !!b.lengkap, kosong: !!b.kosong };
     },
+    omzet: b => { const total = angka(b.total, 1e13); if (total == null) throw salah('Total penjualan tidak terbaca.'); return { total }; },
+    iklan: b => { const biaya = angka(b.biaya, 1e12), penjualan = angka(b.penjualan, 1e13); if (biaya == null || penjualan == null) throw salah('Biaya iklan tidak terbaca.'); return { biaya: Math.round(biaya), penjualan: Math.round(penjualan), dari: angka(b.dari, 1e11), sampai: angka(b.sampai, 1e11), lengkap: !!b.lengkap }; },
     voucher: b => ({
       lengkap: !!b.lengkap,
       daftar: (Array.isArray(b.voucher) ? b.voucher : []).slice(0, 200).map(v => ({

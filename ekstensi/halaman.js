@@ -226,18 +226,30 @@
   function tangkapan(re) {
     let l = []; const f = e => { l = JSON.parse(e.detail); };
     document.addEventListener('acm-data', f); document.dispatchEvent(new CustomEvent('acm-minta')); document.removeEventListener('acm-data', f);
-    return l.filter(x => re.test(x.url) && x.isi && x.isi.data).map(x => ({ cari: new URL(x.url, location.origin).searchParams, data: x.isi.data }));
+    return l.filter(x => re.test(x.url) && x.isi && (x.isi.data || x.isi.result)).map(x => ({ cari: new URL(x.url, location.origin).searchParams, data: x.isi.data || x.isi.result, kirim: x.kirim }));
   }
   const barisTeks = () => document.body.innerText.split('\n').map(rapi).filter(Boolean);
+  // Shopee punya dua cara memuat daftar produk. Yang lama memakai nomor halaman (get_product_list). Yang baru, urutan
+  // "Rekomendasi", memakai penunjuk (search_product_list) dan selalu mulai dari depan, jadi halaman berikutnya harus diklik.
   LANGKAH.produk = async (k, akun) => {
     const hal = +(/[?&]page=(\d+)/.exec(k.url) || [0, 1])[1];
-    const r = await tunggu(() => tangkapan(/get_product_list/).filter(x => Array.isArray(x.data.products) && +(x.cari.get('page_number') || 1) === hal && (x.cari.get('list_type') || 'live_all') === 'live_all').pop(), 40000);
-    if (!r) throw new Error('Daftar produk tidak terbaca. Tampilan Shopee mungkin berubah.');
-    const semuaProduk = r.data.page_info ? r.data.page_info.total : r.data.products.length; maju('Produk terbaca', Math.min(hal * 48, semuaProduk), semuaProduk);
-    await minta('katalog', { akun, hal, total: r.data.page_info ? r.data.page_info.total : r.data.products.length, produk: r.data.products.map(p => ({ id: p.id, nama: p.name, gambar: p.cover_image, variasi: (p.model_list || []).map(m => ({ kode: m.id, nama: m.name, sku: m.sku || p.parent_sku, harga: m.price_detail && m.price_detail.origin_price, promo: m.price_detail && m.price_detail.promotion_price, stok: m.stock_detail && m.stock_detail.total_available_stock })) })) });
+    const isi = re => tangkapan(re).filter(x => Array.isArray(x.data.products) && (x.cari.get('list_type') || 'live_all') === 'live_all');
+    const lama = () => isi(/\/get_product_list/).filter(x => +(x.cari.get('page_number') || 1) === hal).pop(), baru = c => isi(/\/search_product_list/).filter(x => (x.cari.get('cursor') || '') === c).pop();
+    const kirim = async (r, n) => {
+      const total = r.data.page_info ? r.data.page_info.total : r.data.products.length; maju('Produk terbaca', Math.min(n * 48, total), total);
+      return minta('katalog', { akun, hal: n, total, produk: r.data.products.map(p => ({ id: p.id, nama: p.name, gambar: p.cover_image, variasi: (p.model_list || []).map(m => ({ kode: m.id, nama: m.name, sku: m.sku || p.parent_sku, harga: m.price_detail && m.price_detail.origin_price, promo: m.price_detail && m.price_detail.promotion_price, stok: m.stock_detail && m.stock_detail.total_available_stock })) })) });
+    };
+    if (!await tunggu(() => lama() || baru(''), 60000)) throw new Error('Daftar produk tidak terbaca. Shopee sedang lambat atau tampilannya berubah.');
+    if (lama()) return void await kirim(lama(), hal);
+    for (let r = baru(''), n = 1; ; n++) {
+      if (!(await kirim(r, n)).lanjut) return;
+      const c = (r.data.page_info || {}).cursor, tombol = c && await tunggu(() => cari('[class*="pager"] [class*="next"]', e => terlihat(e) && !e.disabled && !/disabled/.test(e.className)), 10000);
+      if (tombol) { await tidur(1200); tombol.click(); r = await tunggu(() => baru(c), 30000); }
+      if (!tombol || !r) throw new Error('Daftar produk halaman ' + (n + 1) + ' tidak terbaca.');
+    }
   };
   LANGKAH.biaya = async (k, akun) => {
-    let lama = ''; const siap = await tunggu(() => { const b = barisTeks(), j = b.join('|'), ok = /Program Opsional yang Kamu Daftar|Rekomendasi Program untuk Bergabung/.test(j) && j === lama; lama = j; return ok ? b : null; }, 30000);
+    let lama = ''; const siap = await tunggu(() => { const b = barisTeks(), j = b.join('|'), ok = /Program Opsional yang Kamu Daftar|Rekomendasi Program untuk Bergabung/.test(j) && j === lama; lama = j; return ok ? b : null; }, 60000);
     if (!siap) throw new Error('Halaman Pengelolaan Program Saya tidak terbaca.');
     await tidur(1500);
     const b = barisTeks(), mulai = b.indexOf('Program Opsional yang Kamu Daftar'), akhir = b.indexOf('Rekomendasi Program untuk Bergabung'), l = mulai < 0 ? [] : b.slice(mulai, akhir > mulai ? akhir : undefined);
@@ -256,8 +268,8 @@
   LANGKAH.affiliate = async (k, akun) => {
     const jumlah = () => { const m = /Produk dengan Komisi \((\d+)\)/.exec(document.body.textContent); return m && { n: +m[1] }; };
     // Shopee menampilkan 0 dulu sebelum datanya dimuat, jadi 0 baru dipercaya setelah ditunggu lama.
-    await tunggu(jumlah, 40000); await tunggu(() => (jumlah() || {}).n > 0, 25000); const total = jumlah();
-    if (!total) throw new Error('Halaman komisi affiliate tidak terbaca. Toko mungkin belum ikut Affiliate Marketing Solution.');
+    await tunggu(jumlah, 60000); await tunggu(() => (jumlah() || {}).n > 0, 25000); const total = jumlah();
+    if (!total) throw new Error('Halaman komisi affiliate tidak terbaca. Shopee sedang lambat, atau toko mungkin belum ikut Affiliate Marketing Solution.');
     const baris = () => semua('tr').filter(r => /ID Produk/.test(r.textContent));
     if (total.n) await tunggu(() => baris().length, 20000);
     // Tabelnya bertambah sendiri tiap kali digulir ke bawah.
@@ -268,7 +280,7 @@
     await minta('riset', { akun, jenis: 'affiliate', isi: { persen, lengkap: l.length >= total.n, kosong: total.n === 0 } });
   };
   LANGKAH.voucher = async (k, akun) => {
-    const tab = await tunggu(() => tangkapan(/voucher\/list/).length && cari('*', e => !e.children.length && rapi(e.textContent) === 'Berjalan' && terlihat(e)), 40000);
+    const tab = await tunggu(() => tangkapan(/voucher\/list/).length && cari('*', e => !e.children.length && rapi(e.textContent) === 'Berjalan' && terlihat(e)), 60000);
     if (!tab) throw new Error('Daftar voucher toko tidak terbaca.');
     const jalan = () => tangkapan(/voucher\/list/).filter(x => x.cari.get('promotion_type') === '2' && Array.isArray(x.data.voucher_list));
     tab.click();
@@ -287,6 +299,38 @@
       const a = v.rule || {}, dugaan = a.voucher_landing_page === 8 ? 'Voucher Live' : a.voucher_landing_page === 64 ? 'Voucher Video' : a.hide ? 'Voucher Terbatas' : a.items ? 'Voucher Produk' : 'Voucher Toko';
       return { nama: v.name, kode: v.voucher_code, tipe: tipe.get(String(v.voucher_code)) || dugaan, nilai: v.value, persen: v.discount, maks: v.max_value, min: v.min_price, mulai: v.start_time * 1000, sampai: v.end_time * 1000, produk: a.items ? a.items.map(i => i.itemid) : null };
     }) } });
+  };
+
+  // Total penjualan toko 30 hari, dari halaman Performa Toko.
+  LANGKAH.omzet = async (k, akun) => {
+    const daun = re => cari('span,div,li', e => !e.children.length && re.test(rapi(e.textContent)));
+    const judul = () => { const e = daun(/^Periode Data$/); return e && terlihat(e) && e; };
+    if (!await tunggu(judul, 60000)) throw new Error('Halaman Performa Toko tidak terbaca.');
+    await tidur(2500); judul().click();
+    const pilihan = await tunggu(() => daun(/^30 hari sebelumnya/i), 10000);
+    if (!pilihan) throw new Error('Pilihan "30 hari sebelumnya" tidak ditemukan di Performa Toko.');
+    await tidur(600); pilihan.click();
+    const r = await tunggu(() => tangkapan(/traffic-sources\/?(\?|$)/).filter(x => x.cari.get('period') === 'past30days' && x.data.overview && x.data.overview.total_sales != null).pop(), 30000);
+    if (!r) throw new Error('Total penjualan 30 hari tidak terbaca.');
+    await minta('riset', { akun, jenis: 'omzet', isi: { total: r.data.overview.total_sales } });
+  };
+  // Biaya iklan pada tanggal yang sama. Iklan Produk, Iklan Toko+, dan Iklan Live dijumlahkan. Tidak ada iklan yang diubah.
+  LANGKAH.iklan = async (k, akun) => {
+    const q = new URL(k.url).searchParams, dari = +q.get('from'), sampai = +q.get('to');
+    const baca = () => {
+      const o = {};
+      for (const x of tangkapan(/get_time_graph/)) { let b; try { b = JSON.parse(x.kirim); } catch { continue; } if (b.start_time === dari && b.end_time === sampai && x.data.report_aggregate) o[(b.filter_params || {}).campaign_type || b.campaign_type] = x.data.report_aggregate; }
+      return o;
+    };
+    const jumlah = () => Object.keys(baca()).length;
+    if (!await tunggu(jumlah, 60000)) throw new Error('Biaya iklan tidak terbaca. Kalau toko ini belum pernah memakai Iklan Shopee, isi persennya sendiri di Aturan toko.');
+    let lengkap = true;
+    for (const nama of ['Iklan Toko+', 'Iklan Live']) {
+      const tab = cari('span,div', e => !e.children.length && rapi(e.textContent) === nama && terlihat(e)); if (!tab) { lengkap = false; continue; }
+      const n = jumlah(); maju(nama); tab.click(); if (!await tunggu(() => jumlah() > n, 12000)) lengkap = false;
+    }
+    const l = Object.values(baca()), total = f => l.reduce((a, x) => a + (Number(x[f]) || 0), 0) / 1e5; // Shopee menulis Rp1 sebagai 100000
+    await minta('riset', { akun, jenis: 'iklan', isi: { biaya: total('cost'), penjualan: total('broad_gmv'), dari, sampai, lengkap } });
   };
 
   /* ---------- membatalkan nominasi ---------- */
@@ -326,11 +370,17 @@
     await minta('batalSelesai', { akun, id: k.id, hasil });
   };
   let nomorTerakhir = 0;
+  const AMAN_ULANG = ['produk', 'biaya', 'hemat', 'affiliate', 'voucher', 'omzet', 'iklan']; // hanya membaca
   async function kerjakan(k) {
     if (bekerja || k.no === nomorTerakhir) return;
     bekerja = true; nomorTerakhir = k.no; let galat = '', akun = '';
     tulis(({ hasil: 'Sedang membaca hasil nominasi.', batal: 'Sedang membatalkan nominasi.', sesi: 'Sedang mencari campaign.', program: 'Sedang mencari campaign.', daftar: 'Sedang mencari campaign.' }[k.langkah] || 'Sedang membaca data toko.') + ' Jangan tutup tab ini.');
     try { akun = await wajibAkun(); await LANGKAH[k.langkah](k, akun); } catch (e) { galat = e.message; }
+    // Halaman data toko kadang macet saat Shopee lambat. Dimuat ulang sekali sebelum dianggap gagal.
+    const tanda = 'acm-ulang-' + k.no;
+    if (galat && /tidak (terbaca|ditemukan)/.test(galat) && AMAN_ULANG.includes(k.langkah) && !sessionStorage.getItem(tanda)) {
+      sessionStorage.setItem(tanda, '1'); history.replaceState(null, '', k.url + '#acm'); return location.reload();
+    }
     bekerja = false; rincian = '';
     await minta('langkahSelesai', { no: k.no, galat, akun }).catch(() => {});
   }

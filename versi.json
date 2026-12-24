@@ -1,10 +1,10 @@
 {
-  "versi": "1.4.0",
+  "versi": "1.5.2",
   "repo": "judienmz/automation-campaign",
   "catatan": [
-    "Ikon dan jendela ekstensi baru, dengan cincin progres saat bekerja",
-    "Progres kerja robot tampil di aplikasi dan ikon ekstensi",
-    "Update dari dalam aplikasi, ekstensi ikut memuat ulang sendiri",
-    "Ekspor dan impor HPP untuk PC lain"
+    "Daftar produk terbaca lagi setelah Shopee mengubah cara memuatnya",
+    "Telegram jadi opsional: pilih, setujui, tolak, dan batalkan langsung di tab Persetujuan",
+    "Produk yang tidak cocok tetap bisa dicentang sendiri",
+    "Biaya iklan dibaca otomatis dari toko dan ikut dihitung"
   ]
 }

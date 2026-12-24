@@ -1,5 +1,5 @@
 // Berjalan di dalam halaman Shopee. Tugasnya hanya aktif saat ekstensi bekerja: membuat halaman tetap tersusun
-// di tab latar, menyimpan daftar produk dan voucher yang dimuat halaman itu sendiri, dan mengambil Excel daftar produk. File yang dibuat halaman diteruskan ke ekstensi, jadi folder Downloads tidak penuh.
+// di tab latar, menyimpan daftar produk, voucher, penjualan, dan biaya iklan yang dimuat halaman itu sendiri, dan mengambil Excel daftar produk. File yang dibuat halaman diteruskan ke ekstensi, jadi folder Downloads tidak penuh.
 (() => {
   // Tab yang dibuka ekstensi berada di latar, dan Chrome tidak menggambar halaman di sana. Tanpa ini,
   // kartu yang baru muncul saat digulir dan animasi dialog tidak pernah selesai. Tab lain tidak disentuh.
@@ -23,18 +23,19 @@
       }
     };
     // Hanya jawaban yang memang diminta halaman. Ekstensi tidak mengirim permintaan sendiri ke Shopee.
-    const PERLU = /\/(get_product_list|voucher\/list)\/?(\?|$)/, simpanan = [];
-    const simpan = (url, isi) => { try { simpanan.push({ url: String(url), isi: typeof isi === 'string' ? JSON.parse(isi) : isi }); } catch { /* bukan JSON */ } };
-    const ambil = window.fetch, bukaX = XMLHttpRequest.prototype.open;
+    const PERLU = /\/((?:get|search)_product_list|voucher\/list|traffic-sources|get_time_graph)\/?(\?|$)/, simpanan = [];
+    const simpan = (url, isi, kirim) => { try { simpanan.push({ url: String(url), kirim: typeof kirim === 'string' ? kirim : '', isi: typeof isi === 'string' ? JSON.parse(isi) : isi }); } catch { /* bukan JSON */ } };
+    const ambil = window.fetch, bukaX = XMLHttpRequest.prototype.open, kirimX = XMLHttpRequest.prototype.send, badan = new WeakMap();
     window.fetch = async function (a, b) {
       const r = await ambil.call(this, a, b), url = String(a && a.url || a);
-      if (PERLU.test(url)) r.clone().text().then(t => simpan(url, t), () => {});
+      if (PERLU.test(url)) r.clone().text().then(t => simpan(url, t, b && b.body), () => {});
       return r;
     };
     XMLHttpRequest.prototype.open = function (m, url, ...x) {
-      if (PERLU.test(String(url))) this.addEventListener('load', () => simpan(url, this.responseType === '' || this.responseType === 'text' ? this.responseText : this.response));
+      if (PERLU.test(String(url))) this.addEventListener('load', () => simpan(url, this.responseType === '' || this.responseType === 'text' ? this.responseText : this.response, badan.get(this)));
       return bukaX.call(this, m, url, ...x);
     };
+    XMLHttpRequest.prototype.send = function (b) { badan.set(this, b); return kirimX.call(this, b); };
     document.addEventListener('acm-minta', () => document.dispatchEvent(new CustomEvent('acm-data', { detail: JSON.stringify(simpanan) })));
   }
   let lepas = null;

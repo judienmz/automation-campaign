@@ -12,7 +12,7 @@ async function gambarAi(paksa = true) {
   const json = JSON.stringify({ mcpServers: { 'automation-campaign': { command: s.node, args: [s.file] } } }, null, 2), cli = `claude mcp add automation-campaign --scope user -- "${s.node}" "${s.file}"`;
   const penuh = /^https:\/\/[\w.-]+(:\d+)?\/?$/.test(aiAlamat) && s.jalur ? aiAlamat.replace(/\/$/, '') + s.jalur : '';
   el.innerHTML = `<h2>Claude &amp; ChatGPT</h2><p>Setelah tersambung, kamu bisa memberi perintah dari chat, misalnya "campaign apa yang tutup minggu ini?", "cari campaign sekarang", atau "HPP Calmita jadi 30 ribu".</p>
-  <div class="info"><span><b>Pendaftaran tetap menunggu persetujuanmu di Telegram.</b> Dari chat, AI bisa melihat data, menyuruh mencari, mengubah HPP, dan mengirim usulan. AI tidak bisa menyetujui, mengunggah, atau membatalkan nominasi.</span></div>
+  <div class="info"><span><b>Pendaftaran tetap menunggu persetujuanmu di aplikasi atau Telegram.</b> Dari chat, AI bisa melihat data, menyuruh mencari, mengubah HPP, dan mengirim usulan. AI tidak bisa menyetujui, mengunggah, atau membatalkan nominasi.</span></div>
   <div class="panel"><h3>Claude di PC ini</h3><p>Langsung tersambung tanpa lewat internet. Aplikasi ini harus terbuka.</p>
   <h4>Aplikasi Claude Desktop</h4><ol class="langkah"><li>Buka Settings, lalu Developer, lalu Edit Config.</li><li>Tempel isi ini ke file yang terbuka. Kalau di sana sudah ada "mcpServers", tambahkan bagian "automation-campaign" saja.<pre>${esc(json)}</pre><button class="garis mini" data-salin="${esc(json)}">Salin</button></li><li>Tutup Claude sepenuhnya, lalu buka lagi.</li></ol>
   <h4>Claude Code</h4><p>Jalankan sekali di terminal:</p><pre>${esc(cli)}</pre><button class="garis mini" data-salin="${esc(cli)}">Salin</button></div>

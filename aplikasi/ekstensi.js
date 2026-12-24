@@ -1,6 +1,7 @@
 // Jalur untuk ekstensi Chrome: mengenali toko dan sesi, mencari campaign, menghitung Excel-nya,
 // lalu menyerahkan file yang sudah disetujui.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const Biaya = require('./public/biaya.js');
 const salah = (pesan, kode = 400) => Object.assign(new Error(pesan), { kode });
 const teks = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -29,7 +30,7 @@ module.exports = function buatEkstensi(folder, tg, ambilData, gudang, ubahData) 
   const proses = new Map(), HILANG = 6 * 60e3;
   const FASE = {
     cari: { daftar: 'Daftar campaign', hasil: 'Hasil nominasi', toko: 'Data toko', program: 'Sesi campaign', sesi: 'Hitungan dan usulan' },
-    toko: { produk: 'Produk', biaya: 'Program biaya', hemat: 'Hemat Biaya Kirim', affiliate: 'Komisi affiliate', voucher: 'Voucher' },
+    toko: { produk: 'Produk', biaya: 'Program biaya', hemat: 'Hemat Biaya Kirim', affiliate: 'Komisi affiliate', voucher: 'Voucher', omzet: 'Penjualan', iklan: 'Biaya iklan' },
     hasil: { hasil: 'Hasil nominasi' }, batal: { batal: 'Pembatalan' }, unggah: { pasang: 'Pasang file', tunggu: 'Jawaban Shopee' }
   };
   const JUDUL = { cari: 'Mencari campaign', toko: 'Membaca toko', hasil: 'Membaca hasil nominasi', batal: 'Membatalkan nominasi', unggah: 'Mengunggah produk' };
@@ -92,6 +93,7 @@ module.exports = function buatEkstensi(folder, tg, ambilData, gudang, ubahData) 
     if (riset && riset.biaya) l.push('Program aktif: ' + (riset.biaya.daftar.filter(p => p.aktif).map(p => esc(p.nama) + ' ' + esc(p.biaya)).join(', ') || 'tidak ada'));
     if (riset && riset.affiliate) l.push('Komisi affiliate tertinggi ' + String(riset.affiliate.umum).replace('.', ',') + '%');
     if (riset && riset.voucher) l.push('Voucher berjalan: ' + (riset.voucher.daftar.map(v => esc(v.nama) + ' (' + esc(v.tipe) + ')').join(', ') || 'tidak ada'));
+    const ik = Biaya.persenIklan(riset); if (ik) l.push(ik.biaya ? 'Biaya iklan 30 hari Rp' + ik.biaya.toLocaleString('id-ID') + (ik.semua != null ? ', ' + String(ik.semua).replace('.', ',') + '% dari semua penjualan' : '') : 'Tidak ada biaya iklan dalam 30 hari');
     const g = Object.entries(galat).map(([j, s]) => '• ' + gudang.LANGKAH[j].nama + ': ' + esc(s));
     return '<b>Toko ' + esc(t ? t.nama : akun) + ' sudah dibaca</b>\n' + l.map(x => '• ' + x).join('\n') + (g.length ? '\n\nGagal dibaca:\n' + g.join('\n') : '');
   }
@@ -108,13 +110,13 @@ module.exports = function buatEkstensi(folder, tg, ambilData, gudang, ubahData) 
       + (galat ? '\n\n' + esc(galat) : '')
       + (l.length ? '\n\n' + l.length + ' sesi dicek, ' + kirim.length + ' usulan dikirim.' : '')
       + (coba.length ? '\n\nMode Simulasi, usulan tidak dikirim:\n' + coba.slice(0, 5).map(s => '• ' + esc(s.nama) + ': ' + s.hasil.cocok + ' cocok, ' + s.hasil.cek + ' perlu dicek').join('\n') : '')
-      + (tidak.length ? '\n\nTidak ada yang bisa diusulkan:\n' + nama(tidak) : '')
+      + (tidak.length ? '\n\nTidak ada yang cocok, jadi tidak diusulkan:\n' + nama(tidak) + '\nKalau tetap mau ikut, buka Lihat hitungan di Beranda aplikasi, lalu centang sendiri.' : '')
       + (tanpa ? '\n\n' + tanpa + ' variasi belum punya HPP, jadi belum bisa diikutkan. Hubungkan lewat aplikasi, tab Produk & HPP.' : '')
       + (sepi.length ? '\n\nPantauan dimatikan karena selalu kosong:\n' + sepi.map(p => '• ' + esc(p.nama)).join('\n') : '')
       + (gagal.length + gagalProgram.length ? '\n\nGagal dibaca:\n' + [...gagal, ...gagalProgram].slice(0, 5).map(s => '• ' + esc(s.nama) + ': ' + esc(s.galat)).join('\n') : '');
   }
   async function laporkan(akun, mulai, galat) {
-    const t = ringkasan(akun, mulai, galat); if (!t || !tg.siap()) return;
+    const t = ringkasan(akun, mulai, galat); if (!t) return;
     // Gangguan yang sama, misalnya belum login, cukup dikabarkan sekali sehari.
     const x = akunAda(akun) || {};
     if (galat && x.lapor && x.lapor.galat === galat && x.lapor.t > Date.now() - 20 * JAM) return;
@@ -146,7 +148,7 @@ module.exports = function buatEkstensi(folder, tg, ambilData, gudang, ubahData) 
   // Profil Chrome yang tertutup tidak bisa melapor sendiri, jadi dikabarkan dari sini, sekali saja.
   const DIAM = Number(process.env.DIAM) || 24 * JAM, HIDUP = Date.now();
   setInterval(() => {
-    if (Date.now() - HIDUP < DIAM / 8 || !tg.siap()) return;
+    if (Date.now() - HIDUP < DIAM / 8) return;
     for (const [a, x] of Object.entries(d.akun)) {
       const t = tokoDari(a); if (!t || x.diam || cara(x) === 'manual' || Date.now() - x.dilihat < DIAM) continue;
       x.diam = true; simpan();
@@ -194,7 +196,7 @@ module.exports = function buatEkstensi(folder, tg, ambilData, gudang, ubahData) 
       const x = b.akun && akunAda(namaAkun(b.akun));
       if (x) {
         const lama = x.dilihat, ubah = 'pindai' in b && !x.cara && x.pindai !== b.pindai; if (ubah) x.pindai = b.pindai; x.dilihat = Date.now(); delete x.diam; if (ubah || x.dilihat - lama > 10 * 60e3) simpan();
-        const m = diminta(x), siap = tokoDari(b.akun) && tg.siap();
+        const m = diminta(x), siap = tokoDari(b.akun);
         return { ok: true, versi: versiEkstensi(), jam: d.atur.jam, cara: cara(x), minta: m ? m.jenis : siap && cara(x) === 'otomatis' && !gudang.ada(b.akun) ? 'toko' : null };
       }
       return { ok: true, versi: versiEkstensi(), jam: d.atur.jam };
@@ -266,7 +268,7 @@ module.exports = function buatEkstensi(folder, tg, ambilData, gudang, ubahData) 
       jalan = { akun, t: Date.now() };
       const x = b.langkah === 'program' ? d.program.find(p => p.id === b.id) : b.langkah === 'sesi' ? d.sesi.find(s => s.id === b.id) : null;
       if (x) { x[b.langkah === 'program' ? 'dipindai' : 'dicek'] = Date.now(); if (galat) x.galat = galat; else if (b.langkah === 'program') delete x.galat; delete x.paksa; simpan(); }
-      const henti = b.langkah === 'daftar' && galat ? galat : !tokoDari(akun) ? 'Akun ' + akun + ' belum dipasangkan ke toko. Pilih tokonya di aplikasi, tab Ekstensi Chrome.' : !tg.siap() ? 'Telegram belum tersambung.' : '';
+      const henti = b.langkah === 'daftar' && galat ? galat : !tokoDari(akun) ? 'Akun ' + akun + ' belum dipasangkan ke toko. Pilih tokonya di aplikasi, tab Ekstensi Chrome.' : '';
       if (henti) { jalan = null; if (!latar) { tutupCari(akun, henti); await laporkan(akun, mulai, henti); } return { selesai: true, henti: true, teks: henti }; }
       if (b.langkah === 'hasil' && b.id) tg.dicekHasil(String(b.id));
       if (b.langkah === 'batal' && b.id) await tg.akhiriBatal(String(b.id), akun, [], galat);

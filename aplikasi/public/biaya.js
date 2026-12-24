@@ -86,7 +86,8 @@
     pph: true,
     affiliate: 10,          // persen komisi
     voucher: 0,             // persen harga, ditanggung penjual
-    iklan: 0,               // persen harga, perkiraan
+    iklan: 0,               // persen harga, dipakai kalau tidak dibaca dari toko
+    iklanDari: 'semua',     // semua (biaya iklan : semua penjualan) | iklan (: penjualan dari iklan) | manual
     dasar: 'affiliate',     // affiliate | normal
     mode: 'tanya',          // simulasi | tanya | otomatis
     maksHari: 20,           // variasi per hari yang boleh disetujui otomatis
@@ -126,8 +127,15 @@
     const hemat = riset.biaya && riset.biaya.daftar.some(p => p.aktif && /Hemat Biaya Kirim/i.test(p.nama));
     if (hemat || (riset.hemat && riset.hemat.aktif != null)) a.hematKirim = !!hemat || riset.hemat.aktif;
     if (riset.affiliate) { a.affiliate = riset.affiliate.umum; a.komisi = riset.affiliate; }
+    const ik = persenIklan(riset); if (ik && a.iklanDari !== 'manual') { const n = ik[a.iklanDari] ?? ik.iklan ?? ik.semua; if (n != null) a.iklan = n; }
     if (riset.voucher) { a.voucher = 0; a.vouchers = riset.voucher.daftar.filter(v => a.voucherPakai.includes(kunciVoucher(v))); }
     return a;
+  }
+  // Biaya iklan dibagi penjualan pada 30 hari yang sama. null kalau belum terbaca atau tidak ada pembaginya.
+  function persenIklan(riset) {
+    const i = riset && riset.iklan, o = riset && riset.omzet; if (!i) return null;
+    const bagi = n => !i.biaya ? 0 : n > 0 ? Math.min(99, Math.round(i.biaya / n * 1000) / 10) : null;
+    return { biaya: i.biaya, omzet: o ? o.total : null, omzetIklan: i.penjualan, semua: o || !i.biaya ? bagi(o && o.total) : null, iklan: bagi(i.penjualan) };
   }
   // Komisi per produk. Produk di luar daftar komisi yang terbaca lengkap berarti tidak memberi komisi.
   const komisiProduk = (a, pid) => a.komisi && pid && pid in a.komisi.persen ? a.komisi.persen[pid] : a.komisi && pid && a.komisi.lengkap ? 0 : a.affiliate;
@@ -180,7 +188,7 @@
       if (vt) tambah('voucher', 'Voucher "' + vt.nama + '"', vt.tipe, vt.nilai);
     }
     tambah('toko', 'Kemasan', 'per pesanan', atur.kemasan);
-    tambah('toko', 'Perkiraan iklan', atur.iklan + '%', persen(harga, atur.iklan));
+    tambah('toko', 'Biaya iklan', 'rata-rata ' + atur.iklan + '%', persen(harga, atur.iklan));
 
     const jumlah = g => pos.filter(p => g.includes(p.grup)).reduce((a, p) => a + p.nilai, 0);
     const shopee = jumlah(['wajib', 'program', 'kadang']);
@@ -215,7 +223,9 @@
     const sekarang = v.hargaSekarang ? hitung(v.hargaSekarang, hpp, v.kategori, atur, opsi) : null;
     const pakaiBerat = atur.dasar === 'affiliate';
     const aman = hargaAman(hpp, v.kategori, atur, { ...opsi, berat: pakaiBerat });
-    const stok = x.stok != null ? x.stok : atur.stokPromo;
+    const mauStok = x.stok != null ? x.stok : atur.stokPromo;
+    // Stok yang benar-benar ditulis: dipaskan ke syarat Shopee kalau pengguna tetap mencentang variasi ini.
+    const stok = Number.isInteger(mauStok) ? Math.min(v.stok, Math.max(mauStok, campaign.stokMin)) : campaign.stokMin;
     let batas = x.batas != null ? x.batas : atur.batasBeli;
     if (campaign.batasMaks && (batas === 0 || batas > campaign.batasMaks)) batas = campaign.batasMaks;
 
@@ -236,10 +246,13 @@
       if (!modal.yakin) cek('pasangan HPP perlu dipastikan');
     }
     if (!normal.kategoriDikenal) cek('tarif kategori belum dikenal');
-    if (!Number.isInteger(stok) || stok < campaign.stokMin) lewati('stok promo ' + stok + ', minimal ' + campaign.stokMin);
-    else if (v.stok < stok) lewati('stok ' + v.stok + ', kurang dari stok promo ' + stok);
+    // Yang tidak cocok tetap boleh dicentang pengguna. Terkunci hanya kalau memang tidak bisa didaftarkan.
+    const kunci = hpp == null ? 'HPP belum dipilih' : !(v.harga > 0) ? 'harga campaign kosong' : v.stok < campaign.stokMin ? 'stok ' + v.stok + ', Shopee minta minimal ' + campaign.stokMin : '';
+    const pas = kunci || stok === mauStok ? '' : ' (kalau dicentang, ditulis ' + stok + ')';
+    if (!Number.isInteger(mauStok) || mauStok < campaign.stokMin) lewati('stok promo ' + mauStok + ', minimal ' + campaign.stokMin + pas);
+    else if (v.stok < mauStok) lewati('stok ' + v.stok + ', kurang dari stok promo ' + mauStok + pas);
 
-    return { status, alasan, normal, berat, sekarang, aman, stok, batas, bolehPilih: status !== 'lewati' && hpp != null };
+    return { status, alasan, normal, berat, sekarang, aman, stok, batas, kunci, bolehPilih: !kunci };
   }
 
   // Berapa kali HPP satu produk dipakai dalam variasi ini, misalnya "Beli 2 Dapat 3" = 3.
@@ -260,5 +273,5 @@
     return Number.isInteger(k) && k > 0 ? k : null;
   }
 
-  return { pengali, aturToko, kunciVoucher, DICEK, EDU, GOX, KATEGORI, TARIF, PENGATURAN, CAMPAIGN, tarifKategori, hitung, hargaAman, putuskan, rp };
+  return { pengali, aturToko, persenIklan, kunciVoucher, DICEK, EDU, GOX, KATEGORI, TARIF, PENGATURAN, CAMPAIGN, tarifKategori, hitung, hargaAman, putuskan, rp };
 });

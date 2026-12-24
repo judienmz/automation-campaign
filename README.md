@@ -1,6 +1,6 @@
 # Automation Campaign
 
-Robot yang membantu mendaftarkan produk ke campaign Shopee. Robot mencari campaign dan menghitung untungnya, kamu cukup menekan **Setujui** atau **Tolak** di Telegram.
+Robot yang membantu mendaftarkan produk ke campaign Shopee. Robot mencari campaign dan menghitung untungnya, kamu cukup memilih produknya, lalu menekan **Setujui** atau **Tolak**. Semuanya bisa dikerjakan di PC. Telegram opsional, kalau kamu mau menjawabnya juga dari HP.
 
 **[Unduh aplikasi (ZIP)](https://github.com/judienmz/automation-campaign/archive/refs/heads/main.zip)** · [Cara pasang](#cara-pasang) · [Cara pakai](#cara-pakai) · [Update](#update) · [Kalau ada masalah](#kalau-ada-masalah)
 
@@ -9,8 +9,8 @@ Robot yang membantu mendaftarkan produk ke campaign Shopee. Robot mencari campai
 ## Yang dikerjakan robot
 
 1. Mencari campaign yang masih buka di Seller Centre.
-2. Menghitung untung tiap variasi setelah HPP, biaya admin, biaya program, komisi affiliate, dan voucher yang kamu pilih.
-3. Mengirim usulan ke Telegram: mana yang cocok, mana yang dilewati, dan alasannya.
+2. Menghitung untung tiap variasi setelah HPP, biaya admin, biaya program, komisi affiliate, biaya iklan, dan voucher yang kamu pilih.
+3. Membuat usulan: mana yang cocok, mana yang tidak, dan alasannya. Yang tidak cocok tetap boleh kamu ikutkan.
 4. Mengunggah yang kamu setujui, lalu melaporkan hasil dari Shopee.
 
 Produk yang belum punya HPP tidak pernah didaftarkan.
@@ -19,8 +19,8 @@ Produk yang belum punya HPP tidak pernah didaftarkan.
 
 - PC atau laptop Windows 10 atau 11
 - Google Chrome yang sudah login ke [Seller Centre Shopee](https://seller.shopee.co.id)
-- Akun Telegram
 - Daftar HPP produkmu
+- Akun Telegram, kalau mau menerima usulan di HP
 
 ## Cara pasang
 
@@ -33,7 +33,9 @@ Produk yang belum punya HPP tidak pernah didaftarkan.
 
 Aplikasinya terbuka di browser, di alamat http://localhost:4870. Jendela hitam yang ikut muncul jangan ditutup selama aplikasi dipakai. Tab browsernya boleh ditutup.
 
-### 2. Sambungkan Telegram
+### 2. Sambungkan Telegram (opsional)
+
+Lewati langkah ini kalau semuanya mau dikerjakan di PC. Bisa disambungkan kapan saja.
 
 1. Di Telegram, buka [@BotFather](https://t.me/BotFather), kirim `/newbot`, lalu ikuti petunjuknya.
 2. Salin token yang diberikan BotFather.
@@ -51,7 +53,7 @@ Lakukan di setiap profil Chrome yang berisi toko.
 3. Di aplikasi, buka tab **Ekstensi Chrome**, lalu klik **Salin** di sebelah kode sambungan.
 4. Klik ikon robot di pojok kanan atas Chrome, tempel kodenya, lalu klik **Sambungkan**. Kalau ikonnya tidak terlihat, klik gambar puzzle dulu.
 
-Tunggu 2 sampai 5 menit. Robot mengenali tokomu, lalu membaca produk, program biaya, komisi affiliate, dan voucher. Ringkasannya dikirim ke Telegram.
+Tunggu 2 sampai 5 menit. Robot mengenali tokomu, lalu membaca produk, program biaya, komisi affiliate, voucher, dan biaya iklan. Hasilnya terlihat di tab **Aturan toko**.
 
 ### 4. Isi HPP dan aturan toko
 
@@ -59,17 +61,38 @@ Tunggu 2 sampai 5 menit. Robot mengenali tokomu, lalu membaca produk, program bi
 2. Untuk variasi paket, isi **Jumlah**. Contohnya, paket isi 3 diisi 3.
 3. Buka tab **Aturan toko**. Periksa untung minimal, biaya kemasan, stok promo, dan batas beli.
 4. Masih di tab itu, centang voucher yang mau ikut dihitung. Centang ini tidak mengubah voucher di Shopee.
+5. Periksa bagian **Biaya iklan**, lihat penjelasannya di bawah.
 
 ## Cara pakai
 
-1. Klik **Cari campaign sekarang** di Beranda atau di ikon robot, atau kirim `/cari` ke bot Telegram.
-2. Tunggu usulannya masuk ke Telegram.
-3. Tekan **Setujui**, **Tolak**, atau **Pilih satu-satu**. Usulan yang tidak dijawab sampai batas waktunya akan hangus.
+1. Klik **Cari campaign sekarang** di Beranda atau di ikon robot.
+2. Buka tab **Persetujuan**. Tiap usulan berisi daftar produk, untungnya, dan alasannya.
+3. Centang produk yang mau diikutkan, lalu tekan **Setujui** atau **Tolak**. Usulan yang tidak dijawab sampai batas waktunya akan hangus.
 4. Yang disetujui diunggah ke Shopee dengan salah satu cara ini:
    - Nyalakan **Unggah otomatis** di ikon robot, supaya langsung diunggah.
    - Atau buka halaman sesinya di Seller Centre, lalu klik **Unggah sekarang**.
 
 Saat robot bekerja, tab Shopee yang dibukanya jangan ditutup.
+
+Kalau Telegram tersambung, usulan yang sama juga masuk ke sana. Jawaban pertama yang berlaku, dari aplikasi atau dari Telegram.
+
+### Produk yang tidak cocok
+
+Produk yang rugi atau untungnya di bawah batasmu ditandai **Tidak cocok** dan tidak dicentang, tetapi tetap boleh kamu centang sendiri. Aplikasi bertanya sekali lagi sebelum menyetujuinya. Yang tidak bisa dicentang hanya variasi tanpa HPP, tanpa harga campaign, atau yang stoknya di bawah syarat Shopee.
+
+Kalau semua produk di satu sesi tidak cocok, usulannya tidak dibuat. Untuk tetap ikut, klik **Lihat hitungan** di Beranda, centang produknya, lalu klik **Lanjut mendaftarkan**.
+
+### Biaya iklan
+
+Rumusnya: biaya iklan dibagi penjualan pada periode yang sama, dikali 100. Contohnya, iklan Rp150.000 dengan penjualan Rp1.000.000 berarti 15%.
+
+Robot membaca keduanya dari Seller Centre untuk 30 hari terakhir. Di **Aturan toko** kamu bisa memilih:
+
+- **Dari semua penjualan:** biaya iklan ditanggung rata oleh semua pesanan. Ini pilihan awalnya.
+- **Dari penjualan iklan saja:** lebih berat, seolah semua pesanan datang dari iklan.
+- **Isi sendiri:** misalnya 0 kalau iklanmu sedang berhenti.
+
+Angkanya rata-rata satu toko, bukan per produk. Robot hanya membaca, tidak mengubah iklan.
 
 ### Otomatis atau manual
 
@@ -78,9 +101,9 @@ Pilih di Beranda untuk tiap toko:
 - **Otomatis:** robot mencari sendiri tiap 4 jam. Jedanya bisa diubah.
 - **Manual:** robot hanya mencari kalau kamu minta.
 
-Di **Aturan toko** ada juga pilihan cara kerja robot: hanya simulasi, minta persetujuan di Telegram, atau otomatis penuh. Untuk awal, pakai **Simulasi** atau **Minta persetujuan**, sampai kamu yakin hitungannya benar.
+Di **Aturan toko** ada juga pilihan cara kerja robot: hanya simulasi, minta persetujuanmu dulu, atau otomatis penuh. Untuk awal, pakai **Simulasi** atau **Minta persetujuan**, sampai kamu yakin hitungannya benar.
 
-### Perintah Telegram
+### Perintah Telegram (kalau disambungkan)
 
 | Perintah | Gunanya |
 | --- | --- |
@@ -88,6 +111,8 @@ Di **Aturan toko** ada juga pilihan cara kerja robot: hanya simulasi, minta pers
 | `/status` | Melihat usulan yang menunggu jawaban |
 | `/riset` | Membaca ulang produk dan biaya toko |
 | `/batal` | Membatalkan nominasi yang sudah masuk |
+
+Tanpa Telegram, nominasi dibatalkan di tab **Persetujuan**, lewat tombol **Rincian** di bagian Riwayat.
 
 ### Arti ikon robot di Chrome
 
@@ -106,7 +131,7 @@ Untuk mengecek saat itu juga, klik **Cek update**.
 
 ## Pakai di lebih dari satu PC
 
-- Tiap PC punya data dan bot Telegram sendiri. Datanya tidak saling tersambung.
+- Tiap PC punya data sendiri, juga bot Telegram sendiri kalau dipakai. Datanya tidak saling tersambung.
 - Untuk memindahkan HPP, buka **Produk & HPP**, lalu **SKU master**. Klik **Ekspor HPP** di PC lama dan **Impor HPP** di PC baru.
 - Satu toko cukup dipasang di satu PC, supaya campaign yang sama tidak diusulkan dua kali.
 
@@ -128,7 +153,7 @@ Untuk mengecek saat itu juga, klik **Cek update**.
 
 ## Data dan keamanan
 
-- HPP, token bot, dan riwayat disimpan di PC kamu, di folder `aplikasi/data`. Usulan dan laporan dikirim lewat bot Telegram kamu sendiri.
+- HPP, token bot, dan riwayat disimpan di PC kamu, di folder `aplikasi/data`. Kalau Telegram disambungkan, usulan dan laporan dikirim lewat bot kamu sendiri.
 - Jangan membagikan folder aplikasi yang sudah kamu pakai, karena isinya termasuk token bot. Kalau mau berbagi, kirim tautan halaman ini.
 - Aplikasi tidak menyimpan kata sandi Shopee. Robot memakai Chrome yang sudah kamu login-kan.
 

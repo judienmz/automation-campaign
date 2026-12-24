@@ -13,10 +13,11 @@
   <div class="toko"><label for="toko">Toko</label><select id="toko"></select><button id="tambahToko" class="garis terang">Tambah toko</button></div>
   <nav role="tablist">
     <button role="tab" data-tab="beranda">Beranda</button>
+    <button role="tab" data-tab="usulan">Persetujuan<span id="lencana" hidden></span></button>
     <button role="tab" data-tab="hpp">Produk &amp; HPP</button>
     <button role="tab" data-tab="atur">Aturan toko</button>
     <button role="tab" data-tab="campaign">Hitungan campaign</button>
-    <button role="tab" data-tab="telegram">Telegram</button>
+    <button role="tab" data-tab="telegram">Telegram (opsional)</button>
     <button role="tab" data-tab="ekstensi">Ekstensi Chrome</button>
     <button role="tab" data-tab="ai">Claude &amp; ChatGPT</button>
   </nav>
@@ -27,6 +28,7 @@
 <main>
   <p id="status" role="status"></p>
   <section id="tab-beranda"></section>
+  <section id="tab-usulan" hidden></section>
   <section id="tab-hpp" hidden></section>
   <section id="tab-atur" hidden></section>
   <section id="tab-campaign" hidden></section>
@@ -40,6 +42,7 @@
 <script src="app.js"></script>
 <script src="telegram-app.js"></script>
 <script src="ekstensi-app.js"></script>
+<script src="usulan-app.js"></script>
 <script src="produk-app.js"></script>
 <script src="ai-app.js"></script>
 <script src="proses-app.js"></script>
